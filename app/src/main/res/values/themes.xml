@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.LinkDesk" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/ld_accent_cyan</item>
+        <item name="colorOnPrimary">@color/ld_on_accent</item>
+        <item name="colorSecondary">@color/ld_ready_green</item>
+        <item name="colorError">@color/ld_kill_red</item>
+        <item name="android:colorBackground">@color/ld_bg_canvas</item>
+        <item name="colorSurface">@color/ld_surface_card</item>
+        <item name="colorOnSurface">@color/ld_text_primary</item>
+        <item name="colorSurfaceVariant">@color/ld_surface_elevated</item>
+        <item name="colorOnSurfaceVariant">@color/ld_text_secondary</item>
+        <item name="colorOutline">@color/ld_stroke_subtle</item>
+        <item name="android:windowBackground">@color/ld_bg_canvas</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="bottomSheetDialogTheme">@style/Theme.LinkDesk.BottomSheet</item>
+    </style>
+
+    <style name="Theme.LinkDesk.Fullscreen" parent="Theme.LinkDesk">
+        <item name="android:windowBackground">@color/ld_black</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.LinkDesk.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.LinkDesk.BottomSheet</item>
+    </style>
+
+    <style name="Widget.LinkDesk.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/ld_surface_card</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.LinkDesk.Sheet</item>
+    </style>
+
+    <style name="ShapeAppearance.LinkDesk.Sheet" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">28dp</item>
+        <item name="cornerSizeTopRight">28dp</item>
+    </style>
+</resources>

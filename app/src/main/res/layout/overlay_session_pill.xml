@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/overlay_root"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_overlay_pill"
+    android:elevation="10dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingTop="4dp"
+    android:paddingEnd="6dp"
+    android:paddingBottom="4dp">
+
+    <!-- Live RTT Badge (tap to collapse/expand pill) -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingEnd="4dp">
+
+        <View
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:background="@drawable/bg_dot_ready" />
+
+        <TextView
+            android:id="@+id/tv_overlay_rtt"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:fontFamily="monospace"
+            android:minWidth="48dp"
+            android:text="Live"
+            android:textColor="@color/ld_text_primary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Collapsible Action Icons -->
+    <LinearLayout
+        android:id="@+id/overlay_actions_container"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/btn_overlay_mic"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_mic_on"
+            android:padding="13dp"
+            android:src="@drawable/ic_mic_on" />
+
+        <ImageButton
+            android:id="@+id/btn_overlay_control"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_pause_control"
+            android:padding="13dp"
+            android:src="@drawable/ic_touch_active" />
+
+        <ImageButton
+            android:id="@+id/btn_overlay_back"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_action_back"
+            android:padding="13dp"
+            android:src="@drawable/ic_nav_back" />
+
+        <ImageButton
+            android:id="@+id/btn_overlay_home"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_action_home"
+            android:padding="13dp"
+            android:src="@drawable/ic_nav_home" />
+
+        <ImageButton
+            android:id="@+id/btn_overlay_recents"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_action_recents"
+            android:padding="13dp"
+            android:src="@drawable/ic_nav_recents" />
+    </LinearLayout>
+
+    <!-- Solid Red End Kill Switch -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_overlay_end"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:layout_marginStart="4dp"
+        android:contentDescription="@string/cd_end_session"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:minWidth="60dp"
+        android:minHeight="48dp"
+        android:paddingHorizontal="14dp"
+        android:text="@string/action_end"
+        android:textAllCaps="false"
+        android:textColor="@color/ld_white"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        app:backgroundTint="@color/ld_kill_red"
+        app:cornerRadius="20dp" />
+
+</LinearLayout>

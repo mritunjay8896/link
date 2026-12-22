@@ -1,0 +1,58 @@
+{
+  "entities": {
+    "SignalingRoom": {
+      "title": "Signaling Room",
+      "description": "Ephemeral 6-digit WebRTC pairing room strictly for SDP offer/answer exchange and approval workflow. Deleted upon connection or 2-minute TTL.",
+      "type": "object",
+      "properties": {
+        "hostUid": { "type": "string", "description": "Firebase Auth UID of the host device sharing its screen." },
+        "hostName": { "type": "string", "description": "Display name of the host account (1-80 chars)." },
+        "viewerUid": { "type": "string", "description": "Firebase Auth UID of the requesting/approved viewer." },
+        "viewerName": { "type": "string", "description": "Display name of the viewer account (1-80 chars)." },
+        "viewerWantsTouch": { "type": "boolean", "description": "Whether the viewer requested touch control vs view-only." },
+        "status": {
+          "type": "string",
+          "enum": ["waiting", "requested", "approved", "declined", "connected", "closed"],
+          "description": "Strict state machine for mandatory host approval."
+        },
+        "allowTouch": { "type": "boolean", "description": "Host-controlled grant flag for Accessibility gesture injection." },
+        "offerSdp": { "type": "string", "description": "WebRTC SDP offer string from host." },
+        "offerType": { "type": "string", "enum": ["offer"], "description": "SDP offer type." },
+        "answerSdp": { "type": "string", "description": "WebRTC SDP answer string from approved viewer." },
+        "answerType": { "type": "string", "enum": ["answer"], "description": "SDP answer type." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp updated via FieldValue.serverTimestamp()." },
+        "expiresAt": { "type": "string", "format": "date-time", "description": "Client-requested expiry timestamp (2 minutes from creation)." }
+      },
+      "required": ["hostUid", "hostName", "status", "allowTouch", "createdAt", "updatedAt", "expiresAt"]
+    },
+    "IceCandidate": {
+      "title": "Trickle ICE Candidate",
+      "description": "Ephemeral ICE candidate exchanged strictly between hostUid and approved viewerUid.",
+      "type": "object",
+      "properties": {
+        "hostUid": { "type": "string", "description": "Denormalized host UID for zero-lookup rule enforcement." },
+        "viewerUid": { "type": "string", "description": "Denormalized approved viewer UID for zero-lookup rule enforcement." },
+        "sdpMid": { "type": "string", "description": "Media stream identification tag." },
+        "sdpMLineIndex": { "type": "number", "description": "Zero-based m-line index." },
+        "candidate": { "type": "string", "description": "SDP ICE candidate string." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["hostUid", "viewerUid", "sdpMid", "sdpMLineIndex", "candidate", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/SignalingRoom" },
+      "description": "Ephemeral 6-digit pairing room documents for WebRTC signaling only."
+    },
+    "/rooms/{roomId}/offerCandidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/IceCandidate" },
+      "description": "Trickle ICE candidates published by the host for the approved viewer."
+    },
+    "/rooms/{roomId}/answerCandidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/IceCandidate" },
+      "description": "Trickle ICE candidates published by the approved viewer for the host."
+    }
+  }
+}

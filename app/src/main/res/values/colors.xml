@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ld_bg_canvas">#FF0B1220</color>
+    <color name="ld_surface_card">#FF121C2E</color>
+    <color name="ld_surface_elevated">#FF18243A</color>
+    <color name="ld_stroke_subtle">#FF22324F</color>
+    <color name="ld_accent_cyan">#FF38BDF8</color>
+    <color name="ld_accent_cyan_pressed">#FF0EA5E9</color>
+    <color name="ld_accent_cyan_dim">#FF16324A</color>
+    <color name="ld_on_accent">#FF06131F</color>
+    <color name="ld_ready_green">#FF10B981</color>
+    <color name="ld_ready_green_bg">#FF102B25</color>
+    <color name="ld_warn_amber">#FFF59E0B</color>
+    <color name="ld_kill_red">#FFEF4444</color>
+    <color name="ld_kill_red_pressed">#FFDC2626</color>
+    <color name="ld_text_primary">#FFF1F5F9</color>
+    <color name="ld_text_secondary">#FF94A3B8</color>
+    <color name="ld_text_muted">#FF64748B</color>
+    <color name="ld_pill_bg">#E60E1729</color>
+    <color name="ld_white">#FFFFFFFF</color>
+    <color name="ld_black">#FF000000</color>
+</resources>

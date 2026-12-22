@@ -1,0 +1,203 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny all paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRoomCode(roomId) {
+      return roomId is string && roomId.matches('^[0-9]{6}$');
+    }
+
+    function isValidRoom(data) {
+      return data.hostUid is string && data.hostUid.size() >= 1 && data.hostUid.size() <= 128 &&
+             data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 80 &&
+             data.status is string && data.status in ['waiting', 'requested', 'approved', 'declined', 'connected', 'closed'] &&
+             data.allowTouch is bool &&
+             (!('viewerUid' in data) || (data.viewerUid is string && data.viewerUid.size() >= 1 && data.viewerUid.size() <= 128)) &&
+             (!('viewerName' in data) || (data.viewerName is string && data.viewerName.size() >= 1 && data.viewerName.size() <= 80)) &&
+             (!('viewerWantsTouch' in data) || data.viewerWantsTouch is bool) &&
+             (!('offerSdp' in data) || (data.offerSdp is string && data.offerSdp.size() >= 1 && data.offerSdp.size() <= 32768)) &&
+             (!('offerType' in data) || (data.offerType is string && data.offerType == 'offer')) &&
+             (!('answerSdp' in data) || (data.answerSdp is string && data.answerSdp.size() >= 1 && data.answerSdp.size() <= 32768)) &&
+             (!('answerType' in data) || (data.answerType is string && data.answerType == 'answer')) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time &&
+             data.expiresAt is timestamp && data.expiresAt <= request.time + duration.value(5, 'm');
+    }
+
+    function isValidIceCandidate(data) {
+      return data.hostUid is string && data.hostUid.size() >= 1 && data.hostUid.size() <= 128 &&
+             data.viewerUid is string && data.viewerUid.size() >= 1 && data.viewerUid.size() <= 128 &&
+             data.sdpMid is string && data.sdpMid.size() <= 64 &&
+             data.sdpMLineIndex is int && data.sdpMLineIndex >= 0 && data.sdpMLineIndex <= 32 &&
+             data.candidate is string && data.candidate.size() >= 1 && data.candidate.size() <= 2048 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isRoomParticipant(data) {
+      return isSignedIn() && (
+        data.hostUid == request.auth.uid ||
+        ('viewerUid' in data && data.viewerUid == request.auth.uid)
+      );
+    }
+
+    match /rooms/{roomId} {
+      // Exact 6-digit lookup allowed for waiting rooms (pairing) or locked strictly to host/viewer.
+      allow get: if isSignedIn() && isValidRoomCode(roomId) && (
+        existing().hostUid == request.auth.uid ||
+        ('viewerUid' in existing() && existing().viewerUid == request.auth.uid) ||
+        existing().status == 'waiting'
+      );
+
+      // List queries strictly scoped to rooms owned/joined by the signed-in user (blocks scraping).
+      allow list: if isSignedIn() && (
+        resource.data.hostUid == request.auth.uid ||
+        resource.data.viewerUid == request.auth.uid
+      );
+
+      // CREATE: Host opens a waiting 6-digit room with zero viewer assigned.
+      allow create: if isSignedIn() &&
+                       isValidRoomCode(roomId) &&
+                       isValidRoom(incoming()) &&
+                       incoming().hostUid == request.auth.uid &&
+                       incoming().status == 'waiting' &&
+                       incoming().allowTouch == false &&
+                       !('viewerUid' in incoming()) &&
+                       incoming().keys().hasAll(['hostUid', 'hostName', 'status', 'allowTouch', 'createdAt', 'updatedAt', 'expiresAt']) &&
+                       incoming().keys().hasOnly(['hostUid', 'hostName', 'status', 'allowTouch', 'createdAt', 'updatedAt', 'expiresAt']);
+
+      // UPDATE: Strict action-based state machine with terminal state lock.
+      allow update: if isSignedIn() &&
+                       isValidRoomCode(roomId) &&
+                       isValidRoom(incoming()) &&
+                       existing().status != 'closed' &&
+                       existing().status != 'declined' &&
+                       incoming().hostUid == existing().hostUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().expiresAt == existing().expiresAt && (
+        // Action 1: Viewer requests to join a waiting room (triggers host approval sheet)
+        (
+          existing().status == 'waiting' &&
+          request.auth.uid != existing().hostUid &&
+          incoming().status == 'requested' &&
+          incoming().viewerUid == request.auth.uid &&
+          incoming().allowTouch == false &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['viewerUid', 'viewerName', 'viewerWantsTouch', 'status', 'updatedAt'])
+        ) ||
+        // Action 2: Host approves or declines incoming request
+        (
+          request.auth.uid == existing().hostUid &&
+          existing().status == 'requested' &&
+          incoming().status in ['approved', 'declined'] &&
+          incoming().viewerUid == existing().viewerUid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'allowTouch', 'updatedAt'])
+        ) ||
+        // Action 3: Host publishes SDP offer after approval
+        (
+          request.auth.uid == existing().hostUid &&
+          existing().status == 'approved' &&
+          incoming().viewerUid == existing().viewerUid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['offerSdp', 'offerType', 'updatedAt'])
+        ) ||
+        // Action 4: Approved viewer publishes SDP answer
+        (
+          'viewerUid' in existing() &&
+          request.auth.uid == existing().viewerUid &&
+          existing().status == 'approved' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['answerSdp', 'answerType', 'updatedAt'])
+        ) ||
+        // Action 5: Host toggles touch permission mid-session
+        (
+          request.auth.uid == existing().hostUid &&
+          existing().status in ['approved', 'connected'] &&
+          incoming().viewerUid == existing().viewerUid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['allowTouch', 'updatedAt'])
+        ) ||
+        // Action 6: Host or approved viewer transitions approved -> connected
+        (
+          isRoomParticipant(existing()) &&
+          existing().status == 'approved' &&
+          incoming().status == 'connected' &&
+          incoming().viewerUid == existing().viewerUid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        ) ||
+        // Action 7: Host or participant closes active room
+        (
+          isRoomParticipant(existing()) &&
+          incoming().status == 'closed' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        )
+      );
+
+      // DELETE: Host or approved viewer deletes room immediately on connect or TTL expiry.
+      allow delete: if isSignedIn() && isValidRoomCode(roomId) && isRoomParticipant(existing());
+
+      // Trickle ICE: Host -> Viewer
+      match /offerCandidates/{candidateId} {
+        allow get: if isSignedIn() && isValidRoomCode(roomId) && isValidId(candidateId) && (
+          existing().hostUid == request.auth.uid || existing().viewerUid == request.auth.uid
+        );
+        allow list: if isSignedIn() && (
+          resource.data.hostUid == request.auth.uid || resource.data.viewerUid == request.auth.uid
+        );
+        allow create: if isSignedIn() &&
+                         isValidRoomCode(roomId) &&
+                         isValidId(candidateId) &&
+                         isValidIceCandidate(incoming()) &&
+                         incoming().hostUid == request.auth.uid &&
+                         incoming().keys().hasAll(['hostUid', 'viewerUid', 'sdpMid', 'sdpMLineIndex', 'candidate', 'createdAt']) &&
+                         incoming().keys().hasOnly(['hostUid', 'viewerUid', 'sdpMid', 'sdpMLineIndex', 'candidate', 'createdAt']) &&
+                         exists(/databases/$(database)/documents/rooms/$(roomId)) &&
+                         get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid &&
+                         get(/databases/$(database)/documents/rooms/$(roomId)).data.viewerUid == incoming().viewerUid &&
+                         get(/databases/$(database)/documents/rooms/$(roomId)).data.status in ['approved', 'connected'];
+        allow delete: if isSignedIn() && isValidRoomCode(roomId) && isValidId(candidateId) && (
+          existing().hostUid == request.auth.uid || existing().viewerUid == request.auth.uid
+        );
+      }
+
+      // Trickle ICE: Viewer -> Host
+      match /answerCandidates/{candidateId} {
+        allow get: if isSignedIn() && isValidRoomCode(roomId) && isValidId(candidateId) && (
+          existing().hostUid == request.auth.uid || existing().viewerUid == request.auth.uid
+        );
+        allow list: if isSignedIn() && (
+          resource.data.hostUid == request.auth.uid || resource.data.viewerUid == request.auth.uid
+        );
+        allow create: if isSignedIn() &&
+                         isValidRoomCode(roomId) &&
+                         isValidId(candidateId) &&
+                         isValidIceCandidate(incoming()) &&
+                         incoming().viewerUid == request.auth.uid &&
+                         incoming().keys().hasAll(['hostUid', 'viewerUid', 'sdpMid', 'sdpMLineIndex', 'candidate', 'createdAt']) &&
+                         incoming().keys().hasOnly(['hostUid', 'viewerUid', 'sdpMid', 'sdpMLineIndex', 'candidate', 'createdAt']) &&
+                         exists(/databases/$(database)/documents/rooms/$(roomId)) &&
+                         get(/databases/$(database)/documents/rooms/$(roomId)).data.viewerUid == request.auth.uid &&
+                         get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == incoming().hostUid &&
+                         get(/databases/$(database)/documents/rooms/$(roomId)).data.status in ['approved', 'connected'];
+        allow delete: if isSignedIn() && isValidRoomCode(roomId) && isValidId(candidateId) && (
+          existing().hostUid == request.auth.uid || existing().viewerUid == request.auth.uid
+        );
+      }
+    }
+  }
+}

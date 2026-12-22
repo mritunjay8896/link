@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/viewer_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ld_black">
+
+    <!-- Full-Bleed Hardware WebRTC Stream Surface -->
+    <org.webrtc.SurfaceViewRenderer
+        android:id="@+id/remote_video_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/cd_remote_screen" />
+
+    <!-- Subtle Waiting / Connecting Overlay -->
+    <LinearLayout
+        android:id="@+id/viewer_loading_overlay"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <ProgressBar
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:indeterminateTint="@color/ld_accent_cyan" />
+
+        <TextView
+            android:id="@+id/tv_viewer_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:fontFamily="sans-serif-medium"
+            android:text="@string/status_connecting"
+            android:textColor="@color/ld_text_primary"
+            android:textSize="15sp" />
+    </LinearLayout>
+
+    <!-- Docked Collapsible Session Pill (same controls as floating overlay) -->
+    <include
+        android:id="@+id/viewer_pill"
+        layout="@layout/overlay_session_pill"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="20dp" />
+
+</FrameLayout>
